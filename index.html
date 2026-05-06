@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineLUT — AI Cinematic 3D LUT Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --bg2: #141414;
+      --bg3: #1a1a1a;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #f0ede8;
+      --text2: #888882;
+      --text3: #4a4a48;
+      --accent: #D85A30;
+      --accent2: #993C1D;
+      --accent-bg: rgba(216,90,48,0.12);
+      --blue: #378ADD;
+      --blue-bg: rgba(55,138,221,0.12);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 56px;
+      border-bottom: 0.5px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -0.4px;
+      color: var(--text);
+    }
+
+    .logo-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 0.5px solid var(--border2);
+      color: var(--text2);
+      background: var(--bg2);
+      letter-spacing: 0.5px;
+    }
+
+    .badge.accent {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 60px 32px 48px;
+      border-bottom: 0.5px solid var(--border);
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: 36px;
+      font-weight: 500;
+      letter-spacing: -1px;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 span { color: var(--accent); }
+
+    .hero p {
+      font-size: 15px;
+      color: var(--text2);
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .hero-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text3);
+      letter-spacing: 0.5px;
+    }
+
+    /* ── API Key Banner ── */
+    .api-banner {
+      max-width: 960px;
+      margin: 24px auto 0;
+      padding: 0 24px;
+    }
+
+    .api-card {
+      background: var(--bg2);
+      border: 0.5px solid var(--border2);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .api-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      background: var(--accent-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .api-card input {
+      flex: 1;
+      background: var(--bg3);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .api-card input:focus { border-color: var(--accent); }
+    .api-card input::placeholder { color: var(--text3); }
+
+    .api-save-btn {
+      padding: 10px 18px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .api-save-btn:hover { background: var(--accent2); }
+
+    .api-status {
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: #3B6D11;
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .api-status.visible { display: flex; }
+
+    /* ── Main Layout ── */
+    .main {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 24px 60px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .panel-body { padding: 18px; }
+
+    /* ── Drop Zone ── */
+    .drop-zone {
+      border: 1.5px dashed var(--border2);
+      border-radius: 10px;
+      aspect-ratio: 16/9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+      background: var(--bg3);
+      margin-bottom: 16px;
+    }
+
+    .drop-zone:hover { border-color: var(--accent); }
+    .drop-zone.has-image { border-style: solid; border-color: var(--border); }
+
+    .drop-zone img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 9px;
+    }
+
+    .drop-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+      border-radius: 9px;
+    }
+
+    .drop-zone.has-image:hover .drop-overlay { opacity: 1; }
+
+    .drop-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .drop-placeholder i { font-size: 32px; color: var(--text3); }
+
+    .drop-placeholder .dpt {
+      font-size: 13px;
+      color: var(--text2);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .drop-placeholder .dps {
+      font-size: 11px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── Section Label ── */
+    .slabel {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--text3);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    /* ── Camera Grid ── */
+    .cam-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cam-btn {
+      padding: 11px 13px;
+      border: 0.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg3);
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .cam-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .cam-btn.selected {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .cam-btn .cn {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      display: block;
+    }
+
+    .cam-btn .cl {
+      font-size: 10px;
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .cam-btn.selected .cn { color: var(--accent); }
+    .cam-btn.selected .cl { color: var(--accent2); opacity: 0.8; }
+
+    /* ── LUT Name ── */
+    .lut-name-input {
+      width: 100%;
+      background: var(--bg3);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 13px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    .lut-name-input:focus { border-color: var(--accent); }
+    .lut-name-input::placeholder { color: var(--text3); }
+
+    /* ── Analyze Button ── */
+    .analyze-btn {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 9px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .analyze-btn:hover:not(:disabled) { background: var(--accent2); }
+    .analyze-btn:active:not(:disabled) { transform: scale(0.99); }
+    .analyze-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ── Progress ── */
+    .progress-wrap {
+      height: 2px;
+      background: var(--bg3);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    /* ── Result ── */
+    .result-panel {
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 340px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .result-header {
+      padding: 14px 18px;
+      border-bottom: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .result-body {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .empty-state {
+      height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .empty-state i { font-size: 28px; color: var(--text3); }
+    .empty-state p { font-size: 12px; color: var(--text3); text-align: center; line-height: 1.6; }
+
+    /* ── Analysis Result ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .info-chip {
+      background: var(--bg3);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .info-chip-label {
+      font-size: 10px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .info-chip-val {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .color-swatches {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .swatch {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 0.5px solid var(--border2);
+    }
+
+    .swatch-label {
+      font-size: 10px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .analysis-text {
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 16px;
+    }
+
+    .channel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .ch-card {
+      background: var(--bg3);
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .ch-label {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text3);
+      margin-bottom: 6px;
+    }
+
+    .ch-val {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text2);
+      line-height: 1.7;
+    }
+
+    /* ── Download Buttons ── */
+    .download-section {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .dl-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 15px;
+      border: 0.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--bg3);
+      cursor: pointer;
+      transition: all 0.15s;
+      width: 100%;
+    }
+
+    .dl-btn:hover { border-color: var(--border2); background: var(--bg2); }
+
+    .dl-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dl-icon {
+      width: 34px; height: 34px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+    }
+
+    .dl-icon.dv { background: var(--accent-bg); color: var(--accent); }
+    .dl-icon.pr { background: var(--blue-bg); color: var(--blue); }
+
+    .dl-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .dl-sub {
+      font-size: 10px;
+      color: var(--text2);
+      margin-top: 2px;
+      text-align: left;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── Loading dots ── */
+    .dots { display: flex; gap: 6px; }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes pulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 0;
+      gap: 14px;
+    }
+
+    .loading-msg {
+      font-size: 11px;
+      color: var(--text2);
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 0.5px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    footer p {
+      font-size: 12px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    footer a:hover { text-decoration: underline; }
+
+    #fileInput { display: none; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      CineLUT
+    </div>
+    <div class="header-badges">
+      <span class="badge">3D LUT GENERATOR</span>
+      <span class="badge accent">AI POWERED</span>
+      <span class="badge">.CUBE</span>
+    </div>
+  </header>
+
+  <div style="max-width:640px; margin:0 auto;">
+    <div class="hero">
+      <h1>Turn any film still into<br>a <span>cinematic 3D LUT</span></h1>
+      <p>Upload a frame from your favorite film, select your camera system, and get a production-ready .cube LUT — compatible with DaVinci Resolve and Adobe Premiere Pro.</p>
+      <span class="hero-sub">33×33×33 · Lift / Gamma / Gain · Per-channel color science</span>
+    </div>
+  </div>
+
+  <div class="api-banner">
+    <div class="api-card">
+      <div class="api-icon">
+        <i class="ti ti-key" aria-hidden="true"></i>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:12px; font-weight:500; color:var(--text); margin-bottom:4px;">Anthropic API Key</div>
+        <div style="font-size:11px; color:var(--text2); font-family:'DM Mono',monospace;">Required to power AI color analysis. Get yours free at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent);">console.anthropic.com</a>. Your key stays in your browser only.</div>
+      </div>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." style="max-width:240px;">
+      <button class="api-save-btn" onclick="saveApiKey()">
+        <i class="ti ti-check" aria-hidden="true"></i> Save
+      </button>
+      <div class="api-status" id="apiStatus">
+        <i class="ti ti-circle-check" style="font-size:14px;"></i> Saved
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- Left Panel: Input -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Input</span>
+        <span class="badge" id="imageStatusBadge">No image</span>
+      </div>
+      <div class="panel-body">
+
+        <input type="file" id="fileInput" accept="image/*">
+
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div class="drop-placeholder" id="dropPlaceholder">
+            <i class="ti ti-photo-scan" aria-hidden="true"></i>
+            <div class="dpt">Drop a film still here<br>or click to browse</div>
+            <div class="dps">JPG · PNG · TIFF · WEBP</div>
+          </div>
+          <div class="drop-overlay" id="dropOverlay">
+            <span style="color:white; font-size:12px; font-family:'DM Mono',monospace; letter-spacing:0.5px;">CHANGE IMAGE</span>
+          </div>
+        </div>
+
+        <span class="slabel">Camera System</span>
+        <div class="cam-grid" id="camGrid">
+          <button class="cam-btn" data-cam="bmpcc" data-log="Blackmagic RAW" onclick="selectCam(this)">
+            <span class="cn">Blackmagic</span>
+            <span class="cl">BRAW · Film Gen5</span>
+          </button>
+          <button class="cam-btn" data-cam="arri" data-log="ARRI LogC3/C4" onclick="selectCam(this)">
+            <span class="cn">ARRI</span>
+            <span class="cl">LogC3 · LogC4</span>
+          </button>
+          <button class="cam-btn" data-cam="sony" data-log="Sony S-Log3" onclick="selectCam(this)">
+            <span class="cn">Sony</span>
+            <span class="cl">S-Log3 · S-Gamut3</span>
+          </button>
+          <button class="cam-btn" data-cam="red" data-log="RED IPP2" onclick="selectCam(this)">
+            <span class="cn">RED</span>
+            <span class="cl">IPP2 · Log3G10</span>
+          </button>
+          <button class="cam-btn" data-cam="canon" data-log="Canon C-Log3" onclick="selectCam(this)">
+            <span class="cn">Canon</span>
+            <span class="cl">C-Log3 · Cinema Gamut</span>
+          </button>
+          <button class="cam-btn" data-cam="fuji" data-log="Fujifilm F-Log2" onclick="selectCam(this)">
+            <span class="cn">Fujifilm</span>
+            <span class="cl">F-Log2 · Eterna</span>
+          </button>
+        </div>
+
+        <span class="slabel">LUT Name</span>
+        <input class="lut-name-input" type="text" id="lutName" placeholder="e.g. BladeRunner_Teal">
+
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyze()" disabled>
+          <i class="ti ti-sparkles" aria-hidden="true"></i>
+          Generate LUT
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Right Panel: Result -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <div class="result-panel">
+        <div class="result-header">
+          <span class="panel-title" id="resultTitle">Analysis</span>
+          <div class="progress-wrap" style="width:100px;">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+        </div>
+        <div class="result-body" id="resultBody">
+          <div class="empty-state">
+            <i class="ti ti-adjustments-alt" aria-hidden="true"></i>
+            <p>Upload a film still and<br>select your camera system</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="download-section" id="downloadSection">
+        <span class="slabel">Download</span>
+        <button class="dl-btn" onclick="downloadLUT('davinci')">
+          <div class="dl-btn-left">
+            <div class="dl-icon dv"><i class="ti ti-color-swatch" aria-hidden="true"></i></div>
+            <div>
+              <div class="dl-name">DaVinci Resolve</div>
+              <div class="dl-sub">LUTs folder → Color → Apply LUT</div>
+            </div>
+          </div>
+          <i class="ti ti-download" style="font-size:16px; color:var(--text2);" aria-hidden="true"></i>
+        </button>
+        <button class="dl-btn" onclick="downloadLUT('premiere')">
+          <div class="dl-btn-left">
+            <div class="dl-icon pr"><i class="ti ti-layers-subtract" aria-hidden="true"></i></div>
+            <div>
+              <div class="dl-name">Adobe Premiere Pro</div>
+              <div class="dl-sub">Lumetri Color → Creative → Look</div>
+            </div>
+          </div>
+          <i class="ti ti-download" style="font-size:16px; color:var(--text2);" aria-hidden="true"></i>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>
+    <p>CineLUT &mdash; Open source. Made for filmmakers.</p>
+    <p>Powered by <a href="https://anthropic.com" target="_blank">Anthropic Claude</a> · <a href="https://github.com" target="_blank">View on GitHub</a></p>
+  </footer>
+
+  <script>
+    let selectedCam = null;
+    let imageBase64 = null;
+    let imageMediaType = 'image/jpeg';
+    let generatedLUT = null;
+    let analysisData = null;
+
+    // ── API Key ──
+    const savedKey = localStorage.getItem('cinelut_api_key');
+    if (savedKey) {
+      document.getElementById('apiKeyInput').value = savedKey;
+      document.getElementById('apiStatus').classList.add('visible');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      if (!key) return;
+      localStorage.setItem('cinelut_api_key', key);
+      document.getElementById('apiStatus').classList.add('visible');
+      checkReady();
+    }
+
+    function getApiKey() {
+      return document.getElementById('apiKeyInput').value.trim() || localStorage.getItem('cinelut_api_key') || '';
+    }
+
+    // ── Camera Selection ──
+    function selectCam(btn) {
+      document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedCam = {
+        id: btn.dataset.cam,
+        log: btn.dataset.log,
+        name: btn.querySelector('.cn').textContent.trim()
+      };
+      checkReady();
+    }
+
+    function checkReady() {
+      const ok = selectedCam && imageBase64 && getApiKey();
+      document.getElementById('analyzeBtn').disabled = !ok;
+    }
+
+    // ── File Input ──
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (file) loadImage(file);
+    });
+
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--accent)'; });
+    dz.addEventListener('dragleave', () => { if (!imageBase64) dz.style.borderColor = ''; });
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.style.borderColor = '';
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) loadImage(file);
+    });
+
+    function loadImage(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        imageBase64 = e.target.result.split(',')[1];
+        imageMediaType = file.type || 'image/jpeg';
+
+        const img = document.createElement('img');
+        img.src = e.target.result;
+        img.alt = 'Film still';
+
+        dz.classList.add('has-image');
+        document.getElementById('dropPlaceholder').style.display = 'none';
+        const existing = dz.querySelector('img');
+        if (existing) existing.remove();
+        dz.insertBefore(img, dz.querySelector('#dropOverlay'));
+
+        document.getElementById('imageStatusBadge').textContent = file.name.length > 20
+          ? file.name.slice(0, 18) + '…'
+          : file.name;
+
+        if (!document.getElementById('lutName').value) {
+          document.getElementById('lutName').value = 'Cinema_LUT_' + Date.now().toString().slice(-4);
+        }
+        checkReady();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Progress ──
+    function setProgress(pct) {
+      document.getElementById('progressBar').style.width = pct + '%';
+    }
+
+    // ── Analyze ──
+    async function analyze() {
+      if (!selectedCam || !imageBase64 || !getApiKey()) return;
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="ti ti-loader" aria-hidden="true"></i> Analyzing...';
+      document.getElementById('downloadSection').style.display = 'none';
+      setProgress(8);
+
+      const messages = [
+        [1000, 'Extracting shadow and highlight values...'],
+        [2200, 'Mapping color distribution...'],
+        [3400, 'Computing LUT matrix...'],
+        [4600, 'Compiling .cube format...']
+      ];
+
+      document.getElementById('resultBody').innerHTML = `
+        <div class="loading-state">
+          <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <div class="loading-msg" id="loadingMsg">Analyzing cinematic color palette...</div>
+        </div>`;
+
+      messages.forEach(([delay, msg], i) => {
+        setTimeout(() => {
+          const el = document.getElementById('loadingMsg');
+          if (el) el.textContent = msg;
+          setProgress(8 + (i + 1) * 20);
+        }, delay);
+      });
+
+      const lutName = document.getElementById('lutName').value || 'Cinema_LUT';
+
+      const prompt = `You are a professional colorist and color scientist. Analyze this film still and extract its cinematic color grade.
+
+Camera system: ${selectedCam.name} (${selectedCam.log})
+LUT name: ${lutName}
+
+Analyze:
+1. Color temperature and white balance shift
+2. Shadow, midtone, highlight color casts (R/G/B bias)
+3. Contrast curve style (lift, gamma, gain)
+4. Saturation and per-channel hue characteristics
+5. Film emulation style
+
+Respond ONLY with a valid JSON object — no markdown, no explanation, no backticks:
+{
+  "film_title": "identified film or cinematic style",
+  "director": "director if identifiable, else Unknown",
+  "color_temp": "e.g. 5500K",
+  "contrast_style": "flat | normal | punchy | filmic | matte",
+  "shadow_color": "#hexcode",
+  "midtone_color": "#hexcode",
+  "highlight_color": "#hexcode",
+  "saturation_delta": number (-30 to 30),
+  "lift_r": number, "lift_g": number, "lift_b": number,
+  "gamma_r": number, "gamma_g": number, "gamma_b": number,
+  "gain_r": number, "gain_g": number, "gain_b": number,
+  "analysis_notes": "2-3 sentences about the cinematic color style",
+  "camera_notes": "how this LUT adapts for ${selectedCam.name} ${selectedCam.log} footage specifically"
+}`;
+
+      try {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': getApiKey(),
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true'
+          },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            messages: [{
+              role: 'user',
+              content: [
+                { type: 'image', source: { type: 'base64', media_type: imageMediaType, data: imageBase64 } },
+                { type: 'text', text: prompt }
+              ]
+            }]
+          })
+        });
+
+        setProgress(92);
+        const data = await response.json();
+
+        if (data.error) throw new Error(data.error.message || 'API error');
+
+        const text = data.content.map(i => i.text || '').join('');
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error('Could not parse response JSON');
+        analysisData = JSON.parse(jsonMatch[0]);
+
+        setProgress(100);
+        generatedLUT = buildCubeLUT(analysisData, lutName);
+        renderResult(analysisData);
+        document.getElementById('downloadSection').style.display = 'flex';
+        document.getElementById('downloadSection').style.flexDirection = 'column';
+        document.getElementById('downloadSection').style.gap = '8px';
+
+      } catch (err) {
+        setProgress(0);
+        document.getElementById('resultBody').innerHTML = `
+          <div class="empty-state">
+            <i class="ti ti-alert-triangle" style="color:var(--accent); font-size:28px;" aria-hidden="true"></i>
+            <p style="color:var(--accent);">Analysis failed<br><span style="font-size:10px; opacity:0.6;">${err.message}</span></p>
+          </div>`;
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Regenerate LUT';
+      checkReady();
+    }
+
+    // ── Render Result ──
+    function renderResult(d) {
+      const swatches = [
+        { color: d.shadow_color, label: 'Shadow' },
+        { color: d.midtone_color, label: 'Midtone' },
+        { color: d.highlight_color, label: 'Highlight' }
+      ].filter(s => s.color);
+
+      document.getElementById('resultTitle').textContent = d.film_title || 'Analysis';
+      document.getElementById('resultBody').innerHTML = `
+        <div>
+          <div class="info-grid">
+            <div class="info-chip">
+              <div class="info-chip-label">Film / Style</div>
+              <div class="info-chip-val" style="font-size:12px;">${d.film_title || '—'}</div>
+            </div>
+            <div class="info-chip">
+              <div class="info-chip-label">Director</div>
+              <div class="info-chip-val" style="font-size:12px;">${d.director || '—'}</div>
+            </div>
+            <div class="info-chip">
+              <div class="info-chip-label">Color Temp</div>
+              <div class="info-chip-val">${d.color_temp || '—'}</div>
+            </div>
+            <div class="info-chip">
+              <div class="info-chip-label">Contrast</div>
+              <div class="info-chip-val" style="text-transform:capitalize;">${d.contrast_style || '—'}</div>
+            </div>
+          </div>
+
+          <span class="slabel">Color Palette</span>
+          <div class="color-swatches">
+            ${swatches.map(s => `<div class="swatch" style="background:${s.color}" title="${s.label}: ${s.color}"></div>`).join('')}
+            <span class="swatch-label" style="margin-left:4px;">Shadow · Midtone · Highlight</span>
+          </div>
+
+          <span class="slabel">Cinematic Analysis</span>
+          <div class="analysis-text">${d.analysis_notes || ''}</div>
+
+          <span class="slabel">Camera Adaptation · ${selectedCam.name}</span>
+          <div class="analysis-text">${d.camera_notes || ''}</div>
+
+          <span class="slabel">LUT Parameters</span>
+          <div class="channel-grid">
+            ${['r','g','b'].map(ch => `
+              <div class="ch-card">
+                <div class="ch-label">${ch === 'r' ? '● Red' : ch === 'g' ? '● Green' : '● Blue'}</div>
+                <div class="ch-val">
+                  Lift&nbsp;&nbsp;&nbsp;${(d['lift_'+ch]||0).toFixed(4)}<br>
+                  Gamma ${(d['gamma_'+ch]||1).toFixed(4)}<br>
+                  Gain&nbsp;&nbsp;${(d['gain_'+ch]||1).toFixed(4)}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ── Build .cube LUT ──
+    function clamp(v, mn=0, mx=1) { return Math.max(mn, Math.min(mx, v)); }
+
+    function buildCubeLUT(d, name) {
+      const SIZE = 33;
+      const lr = d.lift_r || 0, lg = d.lift_g || 0, lb = d.lift_b || 0;
+      const gr = d.gamma_r || 1, gg = d.gamma_g || 1, gb = d.gamma_b || 1;
+      const gnr = d.gain_r || 1, gng = d.gain_g || 1, gnb = d.gain_b || 1;
+      const sat = 1 + (d.saturation_delta || 0) / 100;
+
+      const lines = [
+        `TITLE "${name}"`,
+        `# Generated by CineLUT`,
+        `# Film: ${d.film_title || 'Unknown'} | Director: ${d.director || 'Unknown'}`,
+        `# Camera: ${selectedCam.name} ${selectedCam.log}`,
+        `# Color Temp: ${d.color_temp || 'N/A'} | Contrast: ${d.contrast_style || 'N/A'}`,
+        `# Saturation delta: ${d.saturation_delta || 0}`,
+        ``,
+        `LUT_3D_SIZE ${SIZE}`,
+        ``
+      ];
+
+      for (let bi = 0; bi < SIZE; bi++) {
+        for (let gi = 0; gi < SIZE; gi++) {
+          for (let ri = 0; ri < SIZE; ri++) {
+            let r = ri / (SIZE - 1);
+            let g = gi / (SIZE - 1);
+            let b = bi / (SIZE - 1);
+
+            // Gain
+            r = clamp(r * gnr);
+            g = clamp(g * gng);
+            b = clamp(b * gnb);
+
+            // Lift
+            r = clamp(r + lr);
+            g = clamp(g + lg);
+            b = clamp(b + lb);
+
+            // Gamma
+            r = clamp(Math.pow(r, gr > 0 ? 1 / gr : 1));
+            g = clamp(Math.pow(g, gg > 0 ? 1 / gg : 1));
+            b = clamp(Math.pow(b, gb > 0 ? 1 / gb : 1));
+
+            // Saturation
+            const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            r = clamp(lum + sat * (r - lum));
+            g = clamp(lum + sat * (g - lum));
+            b = clamp(lum + sat * (b - lum));
+
+            lines.push(`${r.toFixed(6)} ${g.toFixed(6)} ${b.toFixed(6)}`);
+          }
+        }
+      }
+      return lines.join('\n');
+    }
+
+    // ── Download ──
+    function downloadLUT(target) {
+      if (!generatedLUT) return;
+      const lutName = document.getElementById('lutName').value || 'Cinema_LUT';
+      const suffix = target === 'davinci' ? '_DaVinci' : '_Premiere';
+      const filename = lutName.replace(/\s+/g, '_') + suffix + '.cube';
+      const blob = new Blob([generatedLUT], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
